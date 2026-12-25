@@ -1,6 +1,7 @@
 package beego_locks
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"github.com/beego/beego/orm"
@@ -15,18 +16,28 @@ type BeegoLockFactory struct {
 }
 
 func NewBeegoLockFactory(db *orm.DB) (*BeegoLockFactory, error) {
+	return NewBeegoLockFactoryWithOptions(context.Background(), db, nil)
+}
+
+// NewBeegoLockFactoryWithOptions 与 NewBeegoLockFactory 相同，额外透传底层 Storage 的可选参数。
+//
+// T4 底座审查：本包装结构体只有 *orm.DB，没有地方放 TimeProvider，于是经由
+// sqldb_storage 建出来的 Storage 只能用数据库服务端时钟。需要换 NTP
+// （多机/容器时钟漂移）或想统一时间口径时用本入口。
+// storageOptions 可为 nil（等价于 NewBeegoLockFactory）。
+func NewBeegoLockFactoryWithOptions(ctx context.Context, db *orm.DB, storageOptions *sqldb_storage.SqlDbStorageOptions) (*BeegoLockFactory, error) {
 	if db == nil {
 		return nil, fmt.Errorf("db can not nil")
 	}
 
 	connectionManager := NewBeegoConnectionManager(db)
 
-	storage, err := CreateStorageForBeego(db, connectionManager)
+	s, err := CreateStorageForBeegoWithOptions(ctx, db, connectionManager, storageOptions)
 	if err != nil {
 		return nil, err
 	}
 
-	factory := storage_lock_factory.NewStorageLockFactory[*sql.DB](storage, connectionManager)
+	factory := storage_lock_factory.NewStorageLockFactory[*sql.DB](s, connectionManager)
 
 	return &BeegoLockFactory{
 		db:                 db,
@@ -36,5 +47,10 @@ func NewBeegoLockFactory(db *orm.DB) (*BeegoLockFactory, error) {
 
 // CreateStorageForBeego 尝试从beego orm创建Storage
 func CreateStorageForBeego(db *orm.DB, connectionManager storage.ConnectionManager[*sql.DB]) (storage.Storage, error) {
-	return sqldb_storage.NewStorageBySqlDb(db.DB, connectionManager)
+	return CreateStorageForBeegoWithOptions(context.Background(), db, connectionManager, nil)
+}
+
+// CreateStorageForBeegoWithOptions 同 CreateStorageForBeego，可透传 Storage 可选参数（TimeProvider 等）。
+func CreateStorageForBeegoWithOptions(ctx context.Context, db *orm.DB, connectionManager storage.ConnectionManager[*sql.DB], storageOptions *sqldb_storage.SqlDbStorageOptions) (storage.Storage, error) {
+	return sqldb_storage.NewStorageBySqlDbWithOptions(ctx, db.DB, connectionManager, storageOptions)
 }
