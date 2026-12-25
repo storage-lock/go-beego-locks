@@ -2,6 +2,7 @@ package beego_locks
 
 import (
 	"database/sql"
+	"fmt"
 	"github.com/beego/beego/orm"
 	sqldb_storage "github.com/storage-lock/go-sqldb-storage"
 	"github.com/storage-lock/go-storage"
@@ -14,6 +15,10 @@ type BeegoLockFactory struct {
 }
 
 func NewBeegoLockFactory(db *orm.DB) (*BeegoLockFactory, error) {
+	if db == nil {
+		return nil, fmt.Errorf("db can not nil")
+	}
+
 	connectionManager := NewBeegoConnectionManager(db)
 
 	storage, err := CreateStorageForBeego(db, connectionManager)
