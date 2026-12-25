@@ -52,5 +52,9 @@ func CreateStorageForBeego(db *orm.DB, connectionManager storage.ConnectionManag
 
 // CreateStorageForBeegoWithOptions 同 CreateStorageForBeego，可透传 Storage 可选参数（TimeProvider 等）。
 func CreateStorageForBeegoWithOptions(ctx context.Context, db *orm.DB, connectionManager storage.ConnectionManager[*sql.DB], storageOptions *sqldb_storage.SqlDbStorageOptions) (storage.Storage, error) {
+	// 导出入口：调用方可能直接传 nil（本函数会用 db.Name()/db.DB 等字段，nil 时 panic）
+	if db == nil {
+		return nil, fmt.Errorf("db can not nil")
+	}
 	return sqldb_storage.NewStorageBySqlDbWithOptions(ctx, db.DB, connectionManager, storageOptions)
 }
