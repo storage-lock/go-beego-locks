@@ -1,6 +1,7 @@
 # Changelog
 
-## Unreleased
+## v0.1.5
+_发布日期：2027-01-01_
 
 - fix: `BeegoOrmConnectionManager.Take` 在 `orm.DB` 或其 `DB` 字段为 nil 时会把 nil `*sql.DB` 交回上层，改为返回错误；`Shutdown` 改为不关闭应用的连接池（原实现直接 `Close()`）。
 - test: 新增 `connection_manager_contract_test.go`（共享池句柄同一性、Shutdown 后池仍可用、nil orm.DB / 空 DB 字段报错）。
